@@ -1,0 +1,740 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>dailylucky</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #07090d;
+    --bg2: #0d1017;
+    --panel: #0e1219;
+    --line: #1c2230;
+    --line2: #2a3242;
+    --text: #d6deeb;
+    --dim: #64708a;
+    --accent: #5cf2a6;
+    --accent2: #b48cff;
+    --accent3: #4cc9f0;
+    --warn: #ffcb6b;
+    --err: #ff5c8a;
+    --mono: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; min-height: 100%; }
+  body {
+    background:
+      radial-gradient(1100px 600px at 15% -10%, rgba(92, 242, 166, .09), transparent 60%),
+      radial-gradient(900px 600px at 110% 20%, rgba(180, 140, 255, .09), transparent 60%),
+      var(--bg);
+    background-attachment: fixed;
+    color: var(--text);
+    font: 13px/1.5 var(--mono);
+    -webkit-font-smoothing: antialiased;
+  }
+  body::before {
+    content: ""; position: fixed; inset: 0; pointer-events: none;
+    background-image:
+      linear-gradient(rgba(255, 255, 255, .03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(255, 255, 255, .03) 1px, transparent 1px);
+    background-size: 32px 32px;
+    -webkit-mask-image: radial-gradient(ellipse at 40% 40%, #000 30%, transparent 75%);
+    mask-image: radial-gradient(ellipse at 40% 40%, #000 30%, transparent 75%);
+  }
+  body::after {
+    content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 50;
+    background: repeating-linear-gradient(0deg, rgba(0, 0, 0, .18) 0 1px, transparent 1px 3px);
+    opacity: .35;
+  }
+  button { font: inherit; color: inherit; }
+  kbd {
+    font: 600 11px var(--mono); padding: 1px 6px; border-radius: 4px;
+    border: 1px solid var(--line2); border-bottom-width: 2px; background: var(--bg2); color: var(--text);
+  }
+  .dim { color: var(--dim); }
+
+  /* ---------- header ---------- */
+  .top {
+    max-width: 1240px; margin: 0 auto; padding: 22px 24px 0;
+    display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap;
+  }
+  .brand { font-size: 16px; font-weight: 600; white-space: nowrap; }
+  .brand .ps { color: var(--accent3); }
+  .brand .dollar { color: var(--accent); }
+  .brand .flag { color: var(--accent2); }
+  .cursor {
+    display: inline-block; width: .6em; height: 1.1em; margin-left: 4px; vertical-align: -3px;
+    background: var(--accent); animation: blink 1.05s steps(1) infinite;
+  }
+  @keyframes blink { 50% { opacity: 0; } }
+  .meta { color: var(--dim); display: flex; gap: 14px; align-items: center; flex-wrap: wrap; }
+
+  /* ---------- layout ---------- */
+  .app {
+    max-width: 1240px; margin: 0 auto; padding: 20px 24px 40px;
+    display: grid; grid-template-columns: minmax(0, 1fr) 390px; gap: 28px; align-items: start;
+  }
+  @media (max-width: 960px) { .app { grid-template-columns: minmax(0, 1fr); } }
+  @media (max-width: 520px) { .top, .app { padding-left: 16px; padding-right: 16px; } }
+
+  /* ---------- wheel ---------- */
+  .stage { display: flex; flex-direction: column; align-items: center; gap: 18px; padding-top: 26px; }
+  .wheel-wrap { position: relative; width: min(600px, 100%); aspect-ratio: 1; }
+  .ring {
+    position: absolute; inset: -14px; border-radius: 50%;
+    background: conic-gradient(from 0deg, var(--accent), var(--accent3), var(--accent2), var(--err), var(--accent));
+    filter: blur(26px); opacity: .28; animation: rotate 10s linear infinite;
+  }
+  body.spinning .ring { opacity: .55; animation-duration: 1.4s; }
+  @keyframes rotate { to { transform: rotate(360deg); } }
+  #wheel { position: absolute; inset: 0; width: 100%; height: 100%; border-radius: 50%; }
+  .pointer {
+    position: absolute; left: 50%; top: -18px; width: 30px; height: 44px; z-index: 3;
+    transform: translateX(-50%); transform-origin: 50% 6px;
+    filter: drop-shadow(0 0 10px rgba(92, 242, 166, .8));
+  }
+  .pointer::before {
+    content: ""; position: absolute; inset: 0; background: var(--accent);
+    clip-path: polygon(0 0, 100% 0, 50% 100%);
+  }
+  .pointer.kick { animation: kick .14s ease-out; }
+  @keyframes kick { 35% { transform: translateX(-50%) rotate(-16deg); } }
+  .hub {
+    position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%);
+    width: 21%; aspect-ratio: 1; border-radius: 50%; z-index: 2; cursor: pointer;
+    background: radial-gradient(circle at 35% 30%, #1a2030, var(--bg) 70%);
+    border: 2px solid var(--accent); color: var(--accent);
+    font-weight: 800; font-size: clamp(13px, 2.4vw, 20px); letter-spacing: .08em;
+    box-shadow: 0 0 0 6px rgba(7, 9, 13, .85), 0 0 30px rgba(92, 242, 166, .35), inset 0 0 18px rgba(92, 242, 166, .15);
+    transition: transform .15s ease, box-shadow .2s ease;
+  }
+  .hub:hover:not(:disabled) { transform: translate(-50%, -50%) scale(1.06); box-shadow: 0 0 0 6px rgba(7, 9, 13, .85), 0 0 46px rgba(92, 242, 166, .6), inset 0 0 18px rgba(92, 242, 166, .25); }
+  .hub:active:not(:disabled) { transform: translate(-50%, -50%) scale(.97); }
+  .hub:disabled { cursor: default; color: var(--dim); border-color: var(--line2); box-shadow: 0 0 0 6px rgba(7, 9, 13, .85); }
+  body.spinning .hub:disabled { color: var(--accent); border-color: var(--accent); }
+  .hub small { display: block; font-size: .5em; font-weight: 400; color: var(--dim); letter-spacing: 0; margin-top: 2px; }
+
+  .readout {
+    font-size: 15px; padding: 8px 16px; border: 1px solid var(--line); border-radius: 999px;
+    background: rgba(14, 18, 25, .8); min-width: 240px; text-align: center;
+  }
+  .readout b { color: var(--accent); font-weight: 600; }
+  .skipnote {
+    display: none; color: var(--warn); font-size: 12px; padding: 6px 12px;
+    border: 1px dashed rgba(255, 203, 107, .35); border-radius: 8px; background: rgba(255, 203, 107, .05);
+  }
+  .skipnote.on { display: block; }
+  .skipnote s { color: var(--text); }
+
+  /* ---------- side panels ---------- */
+  .side { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+  .win {
+    background: linear-gradient(180deg, rgba(20, 25, 35, .92), rgba(14, 18, 25, .92));
+    border: 1px solid var(--line); border-radius: 10px; overflow: hidden;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, .35);
+  }
+  .bar {
+    display: flex; align-items: center; gap: 6px; padding: 8px 12px;
+    border-bottom: 1px solid var(--line); background: rgba(255, 255, 255, .02); color: var(--dim); font-size: 12px;
+  }
+  .bar i { width: 10px; height: 10px; border-radius: 50%; background: #ff5f57; display: inline-block; }
+  .bar i:nth-child(2) { background: #febc2e; }
+  .bar i:nth-child(3) { background: #28c840; margin-right: 8px; }
+  .bar .right { margin-left: auto; }
+  .bar .link {
+    margin-left: auto; background: none; border: 1px solid var(--line2); border-radius: 6px;
+    padding: 1px 8px; color: var(--accent3); cursor: pointer; font-size: 11px;
+  }
+  .bar .link:hover { border-color: var(--accent3); }
+  .pad { padding: 12px; }
+
+  textarea {
+    display: block; width: 100%; min-height: 190px; resize: vertical; border: 0; outline: 0;
+    background: transparent; color: var(--text); font: 13px/1.7 var(--mono); padding: 10px 12px 10px 46px;
+    background-image: linear-gradient(90deg, rgba(255, 255, 255, .025) 34px, var(--line) 34px 35px, transparent 35px);
+    counter-reset: none;
+  }
+  textarea:read-only { opacity: .6; }
+  .hint { padding: 6px 12px 10px; color: var(--dim); font-size: 11px; border-top: 1px solid var(--line); }
+
+  .toggle { display: flex; align-items: center; gap: 10px; padding: 7px 0; cursor: pointer; user-select: none; }
+  .toggle input { position: absolute; opacity: 0; pointer-events: none; }
+  .sw {
+    width: 34px; height: 18px; border-radius: 999px; background: var(--line2); position: relative; flex: none;
+    transition: background .2s;
+  }
+  .sw::after {
+    content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%;
+    background: var(--text); transition: transform .2s;
+  }
+  .toggle input:checked + .sw { background: var(--accent); box-shadow: 0 0 12px rgba(92, 242, 166, .4); }
+  .toggle input:checked + .sw::after { transform: translateX(16px); background: var(--bg); }
+  .toggle input:focus-visible + .sw { outline: 2px solid var(--accent3); outline-offset: 2px; }
+  .toggle input:disabled ~ * { opacity: .5; }
+  .toggle code { color: var(--accent2); }
+  .toggle .sub { display: block; color: var(--dim); font-size: 11px; }
+
+  #history { list-style: none; margin: 0; padding: 6px 0; max-height: 210px; overflow: auto; }
+  #history li { display: flex; gap: 10px; align-items: center; padding: 3px 12px; }
+  #history li:hover { background: rgba(255, 255, 255, .03); }
+  #history .d { color: var(--dim); flex: none; }
+  #history .n { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  #history .tag { font-size: 10px; padding: 0 6px; border-radius: 4px; flex: none; }
+  #history .tag.today { color: var(--accent); border: 1px solid rgba(92, 242, 166, .4); }
+  #history .tag.skip { color: var(--warn); border: 1px solid rgba(255, 203, 107, .4); }
+  #history .x {
+    margin-left: auto; background: none; border: 0; color: var(--dim); cursor: pointer; opacity: 0; padding: 0 4px;
+  }
+  #history li:hover .x { opacity: 1; }
+  #history .x:hover { color: var(--err); }
+
+  .test { padding: 12px; color: var(--dim); font-size: 12px; }
+  .test .row { display: grid; grid-template-columns: 90px 1fr 92px; gap: 8px; align-items: center; margin: 3px 0; }
+  .test .row .n { color: var(--text); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .test .row .v { text-align: right; font-size: 11px; }
+  .test .track { height: 8px; background: var(--bg2); border-radius: 4px; position: relative; overflow: hidden; }
+  .test .track i { position: absolute; inset: 0 auto 0 0; border-radius: 4px; background: linear-gradient(90deg, var(--accent3), var(--accent)); }
+  .test .track b { position: absolute; top: -2px; bottom: -2px; width: 1px; background: var(--warn); }
+  .test .verdict { margin-top: 10px; color: var(--text); }
+  .test .ok { color: var(--accent); }
+  .test .bad { color: var(--err); }
+
+  #log {
+    margin: 0; padding: 10px 12px; height: 150px; overflow: auto; font: 11.5px/1.6 var(--mono); color: var(--text);
+    white-space: pre-wrap; word-break: break-word;
+  }
+  #log .tag { font-weight: 600; }
+  .tag-boot { color: var(--accent3); }
+  .tag-spin { color: var(--accent2); }
+  .tag-rng { color: var(--accent3); }
+  .tag-pick { color: var(--accent); }
+  .tag-skip { color: var(--warn); }
+  .tag-test { color: var(--accent2); }
+  .tag-err { color: var(--err); }
+
+  /* ---------- winner overlay ---------- */
+  .overlay {
+    position: fixed; inset: 0; z-index: 20; display: grid; place-items: center; padding: 16px;
+    background: rgba(7, 9, 13, .72); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+    opacity: 0; pointer-events: none; transition: opacity .25s ease;
+  }
+  .overlay.show { opacity: 1; pointer-events: auto; }
+  .card {
+    width: min(720px, 100%); border-radius: 12px; overflow: hidden; border: 1px solid var(--line2);
+    background: linear-gradient(180deg, #121722, #0b0e14);
+    box-shadow: 0 0 0 1px rgba(92, 242, 166, .15), 0 30px 80px rgba(0, 0, 0, .6), 0 0 80px rgba(92, 242, 166, .12);
+    transform: translateY(14px) scale(.98); transition: transform .35s cubic-bezier(.2, 1.3, .4, 1);
+  }
+  .overlay.show .card { transform: none; }
+  .card .body { padding: 22px 26px 24px; }
+  .card .line { font-size: 13px; }
+  .card .ok { color: var(--accent); }
+  .winner {
+    font-size: clamp(40px, 9vw, 100px); font-weight: 800; letter-spacing: -.02em; line-height: 1.05;
+    margin: 18px 0 16px; word-break: break-word;
+    background: linear-gradient(90deg, var(--accent), var(--accent3) 50%, var(--accent2));
+    -webkit-background-clip: text; background-clip: text; color: transparent;
+    filter: drop-shadow(0 0 24px rgba(92, 242, 166, .25));
+  }
+  .actions { display: flex; gap: 10px; justify-content: flex-end; margin-top: 22px; flex-wrap: wrap; }
+  .btn {
+    border: 1px solid var(--accent); background: var(--accent); color: var(--bg); font-weight: 600;
+    border-radius: 8px; padding: 8px 14px; cursor: pointer; display: inline-flex; gap: 8px; align-items: center;
+  }
+  .btn kbd { background: rgba(0, 0, 0, .15); border-color: rgba(0, 0, 0, .25); color: inherit; }
+  .btn.ghost { background: transparent; color: var(--text); border-color: var(--line2); }
+  .btn.ghost kbd { background: var(--bg2); border-color: var(--line2); }
+  .btn:hover { filter: brightness(1.1); }
+
+  #confetti { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 30; }
+
+  @media (prefers-reduced-motion: reduce) {
+    .ring, .cursor { animation: none; }
+  }
+</style>
+</head>
+<body>
+  <header class="top">
+    <div class="brand"><span class="ps">~/standup</span> <span class="dollar">$</span> ./dailylucky <span class="flag">--fair</span><span class="cursor"></span></div>
+    <div class="meta"><span id="today"></span><span><kbd>space</kbd> spin</span></div>
+  </header>
+
+  <main class="app">
+    <section class="stage">
+      <div class="wheel-wrap">
+        <div class="ring"></div>
+        <canvas id="wheel" aria-label="wheel of names"></canvas>
+        <div class="pointer" id="pointer"></div>
+        <button class="hub" id="spin">SPIN<small>space</small></button>
+      </div>
+      <div class="readout"><span class="dim">pointer →</span> <b id="current">—</b></div>
+      <div class="skipnote" id="skipnote"></div>
+    </section>
+
+    <aside class="side">
+      <div class="win">
+        <div class="bar"><i></i><i></i><i></i><span>names.txt</span><span class="right" id="count"></span></div>
+        <textarea id="names" spellcheck="false" autocomplete="off" aria-label="names, one per line"></textarea>
+        <div class="hint">// one per line · lines starting with # are ignored</div>
+      </div>
+
+      <div class="win">
+        <div class="bar"><i></i><i></i><i></i><span>config.json</span></div>
+        <div class="pad">
+          <label class="toggle">
+            <input type="checkbox" id="exclude"><span class="sw"></span>
+            <span><code>skipYesterday</code><span class="sub">don't pick whoever won the previous day's spin</span></span>
+          </label>
+          <label class="toggle">
+            <input type="checkbox" id="sound"><span class="sw"></span>
+            <span><code>sound</code></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="win">
+        <div class="bar"><i></i><i></i><i></i><span>history.log</span><button class="link" id="clearHist">clear</button></div>
+        <ol id="history"></ol>
+      </div>
+
+      <div class="win">
+        <div class="bar"><i></i><i></i><i></i><span>fairness.test</span><button class="link" id="runTest">run 100k</button></div>
+        <div class="test" id="test">
+          picks use <span style="color:var(--accent3)">crypto.getRandomValues</span> with rejection sampling (no modulo bias).
+          the winner is drawn <em>before</em> the wheel moves; the spin is just for show.
+        </div>
+      </div>
+
+      <div class="win">
+        <div class="bar"><i></i><i></i><i></i><span>stdout</span></div>
+        <pre id="log"></pre>
+      </div>
+    </aside>
+  </main>
+
+  <div class="overlay" id="overlay" role="dialog" aria-modal="true" aria-labelledby="winner">
+    <div class="card">
+      <div class="bar"><i></i><i></i><i></i><span>winner.sh</span></div>
+      <div class="body">
+        <div class="line dim">$ dailylucky --pick</div>
+        <div class="line"><span class="ok">✔</span> <span id="wMeta"></span></div>
+        <div class="winner" id="winner"></div>
+        <div class="line dim">// exit 0 — you're up today.</div>
+        <div class="actions">
+          <button class="btn ghost" id="reroll">re-roll <kbd>R</kbd></button>
+          <button class="btn" id="close">ship it <kbd>⏎</kbd></button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <canvas id="confetti"></canvas>
+
+<script>
+(() => {
+  const $ = s => document.querySelector(s);
+  const TAU = Math.PI * 2;
+  const mod = (a, b) => ((a % b) + b) % b;
+
+  const store = {
+    get(k, d) { try { const v = localStorage.getItem('dailylucky.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
+    set(k, v) { try { localStorage.setItem('dailylucky.' + k, JSON.stringify(v)); } catch {} },
+  };
+  const ymd = d => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+  const today = () => ymd(new Date());
+  const yesterday = () => { const d = new Date(); d.setDate(d.getDate() - 1); return ymd(d); };
+
+  // ---------- fair RNG ----------
+  // Uniform integer in [0, n): discard values from the incomplete top bucket so every index is equally likely.
+  const U32 = 2 ** 32;
+  function randInt(n) {
+    const limit = U32 - (U32 % n);
+    const buf = new Uint32Array(1);
+    let tries = 0;
+    do { crypto.getRandomValues(buf); tries++; } while (buf[0] >= limit);
+    return { value: buf[0] % n, raw: buf[0], tries };
+  }
+  const randUnit = () => crypto.getRandomValues(new Uint32Array(1))[0] / U32;
+
+  // ---------- state ----------
+  const DEFAULT_NAMES = ['# your team', 'ada', 'linus', 'grace', 'ken', 'margaret', 'dennis', 'barbara'];
+  let names = [];
+  let history = store.get('history', []); // newest first: { name, date: 'YYYY-MM-DD', ts }
+  const opts = Object.assign({ exclude: true, sound: true }, store.get('opts', {}));
+  let rot = 0, spinning = false, wheelList = [], lastEntry = null;
+
+  function parseNames(text) {
+    const seen = new Set();
+    return text.split('\n').map(s => s.trim())
+      .filter(s => s && !s.startsWith('#') && !seen.has(s) && seen.add(s));
+  }
+
+  // The most recent pick from a day before today (so Monday still skips Friday's winner).
+  const previousDayPick = () => history.find(h => h.date < today()) || null;
+
+  function eligibility() {
+    const prev = previousDayPick();
+    if (!opts.exclude || !prev || !names.includes(prev.name)) return { list: names, skipped: null };
+    const list = names.filter(n => n !== prev.name);
+    return list.length ? { list, skipped: prev } : { list: names, skipped: null };
+  }
+
+  // ---------- wheel ----------
+  const cv = $('#wheel'), ctx = cv.getContext('2d');
+  let dpr = 1;
+
+  function resize() {
+    dpr = window.devicePixelRatio || 1;
+    const r = cv.getBoundingClientRect();
+    cv.width = Math.round(r.width * dpr);
+    cv.height = Math.round(r.height * dpr);
+    draw();
+  }
+
+  // Index of the segment under the pointer (top of the wheel, canvas angle 3π/2).
+  const indexAt = (r, n) => Math.floor(mod(1.5 * Math.PI - r, TAU) / (TAU / n)) % n;
+  const hue = (i, n) => (150 + i * 360 / n) % 360;
+
+  function fit(s, max) {
+    if (ctx.measureText(s).width <= max) return s;
+    while (s.length > 1 && ctx.measureText(s + '…').width > max) s = s.slice(0, -1);
+    return s + '…';
+  }
+
+  function draw() {
+    const W = cv.width, H = cv.height, cx = W / 2, cy = H / 2, R = Math.min(W, H) / 2 - 4 * dpr;
+    ctx.clearRect(0, 0, W, H);
+    const n = wheelList.length;
+    if (!n) {
+      ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU);
+      ctx.fillStyle = '#0e1219'; ctx.fill();
+      ctx.setLineDash([6 * dpr, 6 * dpr]); ctx.strokeStyle = '#2a3242'; ctx.lineWidth = 2 * dpr; ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = '#64708a'; ctx.font = `${14 * dpr}px "JetBrains Mono", monospace`;
+      ctx.textAlign = 'center'; ctx.fillText('// names.txt is empty', cx, cy + R * 0.42);
+      return;
+    }
+    const seg = TAU / n, active = indexAt(rot, n);
+    const fs = Math.max(10 * dpr, Math.min(R * 0.08, R * seg * 0.42));
+    ctx.font = `600 ${fs}px "JetBrains Mono", ui-monospace, monospace`;
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+
+    for (let i = 0; i < n; i++) {
+      const a0 = rot + i * seg, h = hue(i, n), L = i === active ? 68 : 56;
+      ctx.beginPath(); ctx.moveTo(cx, cy); ctx.arc(cx, cy, R, a0, a0 + seg); ctx.closePath();
+      const g = ctx.createRadialGradient(cx, cy, R * 0.1, cx, cy, R);
+      g.addColorStop(0, `hsl(${h} 60% ${L - 26}%)`);
+      g.addColorStop(1, `hsl(${h} 85% ${L}%)`);
+      ctx.fillStyle = g; ctx.fill();
+      if (n > 1) { ctx.strokeStyle = '#07090d'; ctx.lineWidth = 2 * dpr; ctx.stroke(); }
+
+      ctx.save();
+      ctx.translate(cx, cy); ctx.rotate(a0 + seg / 2);
+      ctx.fillStyle = 'rgba(7, 9, 13, .9)';
+      ctx.fillText(fit(wheelList[i], R * 0.6), R - 22 * dpr, 0);
+      ctx.restore();
+    }
+
+    ctx.beginPath(); ctx.arc(cx, cy, R, 0, TAU);
+    ctx.lineWidth = 3 * dpr; ctx.strokeStyle = 'rgba(255, 255, 255, .18)'; ctx.stroke();
+    ctx.fillStyle = 'rgba(255, 255, 255, .9)';
+    for (let i = 0; i < n; i++) {
+      const a = rot + i * seg;
+      ctx.beginPath(); ctx.arc(cx + Math.cos(a) * (R - 8 * dpr), cy + Math.sin(a) * (R - 8 * dpr), 3 * dpr, 0, TAU); ctx.fill();
+    }
+  }
+
+  // ---------- sound ----------
+  let actx = null;
+  function beep(freq, dur, type = 'square', vol = 0.04, when = 0) {
+    if (!opts.sound) return;
+    try {
+      actx ||= new (window.AudioContext || window.webkitAudioContext)();
+      const t = actx.currentTime + when, o = actx.createOscillator(), g = actx.createGain();
+      o.type = type; o.frequency.setValueAtTime(freq, t);
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+      o.connect(g).connect(actx.destination); o.start(t); o.stop(t + dur + 0.02);
+    } catch {}
+  }
+  const pointer = $('#pointer');
+  function tick() {
+    beep(1500 + Math.random() * 300, 0.03, 'square', 0.025);
+    pointer.classList.remove('kick'); void pointer.offsetWidth; pointer.classList.add('kick');
+  }
+  const fanfare = () => [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => beep(f, 0.22, 'triangle', 0.08, i * 0.09));
+
+  // ---------- log ----------
+  const logEl = $('#log');
+  function log(tag, msg) {
+    const line = document.createElement('div');
+    line.innerHTML = `<span class="dim">${new Date().toTimeString().slice(0, 8)}</span> <span class="tag tag-${tag}">${tag.padEnd(4)}</span> `;
+    line.append(msg);
+    logEl.append(line);
+    while (logEl.children.length > 80) logEl.firstChild.remove();
+    logEl.scrollTop = logEl.scrollHeight;
+  }
+
+  // ---------- spin ----------
+  const overlay = $('#overlay');
+  const overlayOpen = () => overlay.classList.contains('show');
+
+  function setBusy(b) {
+    spinning = b;
+    document.body.classList.toggle('spinning', b);
+    $('#spin').disabled = b || !wheelList.length;
+    $('#names').readOnly = b;
+    $('#exclude').disabled = b;
+  }
+
+  function spin() {
+    if (spinning || overlayOpen()) return;
+    refresh();
+    const list = wheelList, n = list.length;
+    if (!n) return log('err', 'nothing to pick from: add names to names.txt');
+    const { skipped } = eligibility();
+    setBusy(true);
+    actx?.resume?.();
+
+    const seg = TAU / n;
+    const pick = randInt(n);
+    // Land somewhere inside the winning segment, never on the line between two names.
+    const target = 1.5 * Math.PI - (pick.value + 0.12 + randUnit() * 0.76) * seg;
+    const turns = 5 + randInt(3).value;
+    const delta = turns * TAU + mod(target - rot, TAU);
+    const start = rot, dur = 4800 + randUnit() * 1400, t0 = performance.now();
+
+    if (skipped) log('skip', `"${skipped.name}" excluded (picked ${skipped.date})`);
+    log('spin', `n=${n} turns=${turns} dur=${(dur / 1000).toFixed(1)}s`);
+
+    let lastIdx = indexAt(rot, n);
+    const frame = now => {
+      const t = Math.min(1, (now - t0) / dur);
+      rot = start + delta * (1 - Math.pow(1 - t, 4));
+      const idx = indexAt(rot, n);
+      if (idx !== lastIdx) { lastIdx = idx; tick(); }
+      $('#current').textContent = list[idx];
+      draw();
+      if (t < 1) return requestAnimationFrame(frame);
+      rot = mod(rot, TAU);
+      log('rng', `crypto.getRandomValues → 0x${pick.raw.toString(16).padStart(8, '0')} (tries=${pick.tries})`);
+      log('pick', `idx ${pick.value}/${n} → "${list[pick.value]}"  p=${(100 / n).toFixed(2)}%`);
+      setBusy(false);
+      win(list[pick.value], pick, n);
+    };
+    requestAnimationFrame(frame);
+  }
+
+  function win(name, pick, n) {
+    lastEntry = { name, date: today(), ts: Date.now() };
+    history.unshift(lastEntry);
+    history = history.slice(0, 500);
+    store.set('history', history);
+    renderHistory();
+
+    $('#wMeta').textContent = `resolved idx ${pick.value}/${n} · p=${(100 / n).toFixed(2)}% · 0x${pick.raw.toString(16).padStart(8, '0')}`;
+    overlay.classList.add('show');
+    scramble($('#winner'), name);
+    confetti();
+    fanfare();
+    setTimeout(() => $('#close').focus(), 50);
+  }
+
+  function closeOverlay() {
+    overlay.classList.remove('show');
+    refresh();
+  }
+
+  function reroll() {
+    if (lastEntry) {
+      const i = history.indexOf(lastEntry);
+      if (i >= 0) history.splice(i, 1);
+      store.set('history', history);
+      log('spin', `re-roll: discarded "${lastEntry.name}"`);
+      lastEntry = null;
+    }
+    closeOverlay();
+    setTimeout(spin, 280);
+  }
+
+  // Decrypt-style reveal of the winner's name.
+  function scramble(el, text) {
+    const chars = '!<>-_\\/[]{}—=+*^?#01';
+    const start = performance.now(), dur = 750;
+    const step = now => {
+      const p = Math.min(1, (now - start) / dur), shown = Math.floor(p * text.length);
+      let out = text.slice(0, shown);
+      for (let i = shown; i < text.length; i++) out += text[i] === ' ' ? ' ' : chars[Math.random() * chars.length | 0];
+      el.textContent = out;
+      if (p < 1) requestAnimationFrame(step);
+    };
+    requestAnimationFrame(step);
+  }
+
+  // ---------- confetti (code-flavoured) ----------
+  const cc = $('#confetti'), cctx = cc.getContext('2d');
+  const GLYPHS = ['{', '}', '</>', ';', '()', '=>', '0', '1', '#', '&&', '[]', '++', '$', '!='];
+  let parts = [], confRAF = 0;
+  function confetti() {
+    const d = window.devicePixelRatio || 1;
+    cc.width = innerWidth * d; cc.height = innerHeight * d;
+    for (let i = 0; i < 160; i++) {
+      const side = i % 2 ? 1 : -1;
+      parts.push({
+        x: side > 0 ? 0 : cc.width, y: cc.height * (0.55 + Math.random() * 0.3),
+        vx: -side * (8 + Math.random() * 16) * d, vy: -(10 + Math.random() * 18) * d,
+        g: 0.45 * d, r: Math.random() * TAU, vr: (Math.random() - 0.5) * 0.3,
+        s: (12 + Math.random() * 14) * d, c: `hsl(${[150, 190, 265, 340, 45][i % 5]} 90% 66%)`,
+        t: GLYPHS[Math.random() * GLYPHS.length | 0], life: 0,
+      });
+    }
+    if (!confRAF) confRAF = requestAnimationFrame(stepConfetti);
+  }
+  function stepConfetti() {
+    cctx.clearRect(0, 0, cc.width, cc.height);
+    parts = parts.filter(p => p.y < cc.height + 60 && p.life < 420);
+    cctx.textAlign = 'center'; cctx.textBaseline = 'middle';
+    for (const p of parts) {
+      p.vx *= 0.985; p.vy = p.vy * 0.985 + p.g; p.x += p.vx; p.y += p.vy; p.r += p.vr; p.life++;
+      cctx.save(); cctx.translate(p.x, p.y); cctx.rotate(p.r);
+      cctx.globalAlpha = Math.min(1, (420 - p.life) / 60);
+      cctx.fillStyle = p.c; cctx.font = `800 ${p.s}px "JetBrains Mono", monospace`;
+      cctx.fillText(p.t, 0, 0); cctx.restore();
+    }
+    confRAF = parts.length ? requestAnimationFrame(stepConfetti) : 0;
+  }
+
+  // ---------- fairness test ----------
+  function erf(x) { // Abramowitz & Stegun 7.1.26
+    const s = Math.sign(x); x = Math.abs(x);
+    const t = 1 / (1 + 0.3275911 * x);
+    return s * (1 - (((((1.061405429 * t - 1.453152027) * t) + 1.421413741) * t - 0.284496736) * t + 0.254829592) * t * Math.exp(-x * x));
+  }
+  function chiSqP(x, k) { // Wilson–Hilferty approximation of the upper tail
+    const z = (Math.cbrt(x / k) - (1 - 2 / (9 * k))) / Math.sqrt(2 / (9 * k));
+    return 1 - 0.5 * (1 + erf(z / Math.SQRT2));
+  }
+  function fairnessTest() {
+    refresh();
+    const list = wheelList, n = list.length, N = 100000;
+    const el = $('#test');
+    if (n < 2) { el.textContent = '// need at least 2 names to test'; return; }
+    const counts = new Array(n).fill(0), limit = U32 - (U32 % n), buf = new Uint32Array(16384);
+    let done = 0, rejected = 0;
+    const t0 = performance.now();
+    while (done < N) {
+      crypto.getRandomValues(buf);
+      for (let k = 0; k < buf.length && done < N; k++) {
+        if (buf[k] >= limit) { rejected++; continue; }
+        counts[buf[k] % n]++; done++;
+      }
+    }
+    const ms = performance.now() - t0, e = N / n;
+    const chi = counts.reduce((s, o) => s + (o - e) ** 2 / e, 0), df = n - 1, p = chiSqP(chi, df);
+    const max = Math.max(...counts) * 1.03;
+
+    el.innerHTML = '';
+    counts.forEach((c, i) => {
+      const row = document.createElement('div'); row.className = 'row';
+      const dev = (c - e) / e * 100;
+      row.innerHTML = `<span class="n"></span><span class="track"><i style="width:${c / max * 100}%"></i><b style="left:${e / max * 100}%"></b></span><span class="v">${c.toLocaleString('en')} <span class="dim">${dev >= 0 ? '+' : ''}${dev.toFixed(1)}%</span></span>`;
+      row.querySelector('.n').textContent = list[i];
+      el.append(row);
+    });
+    const v = document.createElement('div'); v.className = 'verdict';
+    v.innerHTML = `χ²=${chi.toFixed(2)} · df=${df} · p≈${p.toFixed(3)} → ` +
+      (p > 0.01 ? '<span class="ok">✔ consistent with uniform</span>' : '<span class="bad">⚠ unlikely by chance, run again</span>');
+    const s = document.createElement('div'); s.className = 'dim'; s.style.marginTop = '4px';
+    s.textContent = `${N.toLocaleString('en')} draws in ${ms.toFixed(0)}ms · ${rejected} rejected · expected ${e.toFixed(0)} each (yellow line)`;
+    el.append(v, s);
+    log('test', `χ²=${chi.toFixed(2)} df=${df} p≈${p.toFixed(3)}`);
+  }
+
+  // ---------- UI ----------
+  function renderHistory() {
+    const ol = $('#history');
+    ol.innerHTML = '';
+    if (!history.length) { ol.innerHTML = '<li class="dim">// no picks yet</li>'; return; }
+    const t = today(), { skipped } = eligibility();
+    history.slice(0, 50).forEach(h => {
+      const li = document.createElement('li');
+      const time = new Date(h.ts).toTimeString().slice(0, 5);
+      li.innerHTML = '<span class="d"></span><span class="n"></span><button class="x" title="remove entry">×</button>';
+      li.querySelector('.d').textContent = `${h.date} ${time}`;
+      li.querySelector('.n').textContent = h.name;
+      const tag = h === skipped ? ['skip', 'skipped'] : h.date === t ? ['today', 'today'] : null;
+      if (tag) li.querySelector('.n').insertAdjacentHTML('afterend', `<span class="tag ${tag[0]}">${tag[1]}</span>`);
+      li.querySelector('.x').onclick = () => {
+        history.splice(history.indexOf(h), 1);
+        store.set('history', history);
+        refresh();
+      };
+      ol.append(li);
+    });
+  }
+
+  function refresh() {
+    if (spinning) return;
+    const { list, skipped } = eligibility();
+    wheelList = list;
+    $('#count').textContent = `${names.length} name${names.length === 1 ? '' : 's'}`;
+    const note = $('#skipnote');
+    note.classList.toggle('on', !!skipped);
+    if (skipped) {
+      note.textContent = '';
+      const s = document.createElement('s'); s.textContent = skipped.name;
+      note.append('⏭ skipping ', s, skipped.date === yesterday() ? ' (picked yesterday)' : ` (last picked ${skipped.date})`);
+    }
+    $('#spin').disabled = !list.length;
+    $('#current').textContent = list.length ? list[indexAt(rot, list.length)] : '—';
+    renderHistory();
+    draw();
+  }
+
+  const ta = $('#names');
+  ta.value = store.get('namesText', DEFAULT_NAMES.join('\n'));
+  names = parseNames(ta.value);
+  ta.addEventListener('input', () => {
+    store.set('namesText', ta.value);
+    names = parseNames(ta.value);
+    refresh();
+  });
+
+  for (const key of ['exclude', 'sound']) {
+    const el = $('#' + key);
+    el.checked = opts[key];
+    el.addEventListener('change', () => { opts[key] = el.checked; store.set('opts', opts); refresh(); });
+  }
+
+  $('#spin').addEventListener('click', e => { e.currentTarget.blur(); spin(); });
+  $('#close').addEventListener('click', closeOverlay);
+  $('#reroll').addEventListener('click', reroll);
+  $('#runTest').addEventListener('click', fairnessTest);
+  $('#clearHist').addEventListener('click', () => {
+    if (!history.length || !confirm('Clear the whole pick history?')) return;
+    history = []; store.set('history', history); log('boot', 'history cleared'); refresh();
+  });
+  overlay.addEventListener('click', e => { if (e.target === overlay) closeOverlay(); });
+
+  addEventListener('keydown', e => {
+    if (e.target.closest?.('textarea, input')) return;
+    if (overlayOpen()) {
+      if (e.key === 'Escape' || e.key === 'Enter') { e.preventDefault(); closeOverlay(); }
+      else if (e.key.toLowerCase() === 'r') { e.preventDefault(); reroll(); }
+      return;
+    }
+    if (e.code === 'Space' || e.key === 'Enter') { e.preventDefault(); spin(); }
+  });
+
+  $('#today').textContent = new Date().toLocaleDateString('en-GB', { weekday: 'short', day: '2-digit', month: 'short', year: 'numeric' });
+  addEventListener('resize', resize);
+  document.fonts?.ready.then(draw);
+
+  log('boot', 'rng=crypto.getRandomValues · method=rejection-sampling · store=localStorage');
+  refresh();
+  resize();
+})();
+</script>
+</body>
+</html>
